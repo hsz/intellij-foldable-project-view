@@ -2,6 +2,7 @@ package ski.chrzanow.foldableprojectview.projectView
 
 import com.intellij.ide.projectView.ProjectView
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.readAction
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
@@ -11,6 +12,7 @@ import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.newvfs.BulkFileListener
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import ski.chrzanow.foldableprojectview.Debouncer
 import ski.chrzanow.foldableprojectview.FoldableProjectViewConstants.REFRESH_DELAY
 import ski.chrzanow.foldableprojectview.rules.FoldableRulesResolver
@@ -23,11 +25,13 @@ import ski.chrzanow.foldableprojectview.settings.patternsFilePaths
  * (`.foldableprojectview.yaml`, the user `rules.yaml` and presets), or the patterns files used by the folding rules
  * (e.g., `.foldignore`) change.
  *
+ * The rules are checked in background read actions, as resolving them may access the file system.
+ *
  * The VCS fires the file status events in bursts (e.g., during a refresh or a checkout), so the refreshes are coalesced:
  * the Project View is restructured once, [REFRESH_DELAY] after the last event.
  */
 @Service(Service.Level.PROJECT)
-class FoldableProjectViewRefresher(private val project: Project, coroutineScope: CoroutineScope) : Disposable {
+class FoldableProjectViewRefresher(private val project: Project, private val coroutineScope: CoroutineScope) : Disposable {
 
     private val resolver by lazy { project.service<FoldableRulesResolver>() }
 
@@ -42,18 +46,18 @@ class FoldableProjectViewRefresher(private val project: Project, coroutineScope:
                 subscribe(FoldableProjectSettingsListener.TOPIC, FoldableProjectSettingsListener { refresh() })
                 subscribe(VirtualFileManager.VFS_CHANGES, object : BulkFileListener {
                     override fun after(events: List<VFileEvent>) {
-                        // The rule set files are watched even while folding is off, as a file may switch it on.
-                        if (events.any { resolver.affects(it.path) }) {
-                            refresh()
-                            return
-                        }
-                        val state = resolver.resolve()
-                        if (!state.foldingEnabled) {
-                            return
-                        }
-                        val paths = state.patternsFilePaths
-                        if (paths.isNotEmpty() && events.any { it.affectsPatternsFile(paths) }) {
-                            refresh()
+                        val paths = events.map(VFileEvent::getPath)
+                        refreshIfNeeded {
+                            // The rule set files are watched even while folding is off, as a file may switch it on.
+                            if (paths.any(resolver::affects)) {
+                                return@refreshIfNeeded true
+                            }
+                            val state = resolver.resolve()
+                            if (!state.foldingEnabled) {
+                                return@refreshIfNeeded false
+                            }
+                            val patterns = state.patternsFilePaths
+                            paths.any { it.affectsPatternsFile(patterns) }
                         }
                     }
                 })
@@ -61,9 +65,9 @@ class FoldableProjectViewRefresher(private val project: Project, coroutineScope:
 
         FileStatusManager.getInstance(project).addFileStatusListener(object : FileStatusListener {
             override fun fileStatusesChanged() {
-                val state = resolver.resolve()
-                if (state.foldingEnabled && state.ignoredFilesRule?.enabled == true) {
-                    refresh()
+                refreshIfNeeded {
+                    val state = resolver.resolve()
+                    state.foldingEnabled && state.ignoredFilesRule?.enabled == true
                 }
             }
         }, this)
@@ -74,13 +78,19 @@ class FoldableProjectViewRefresher(private val project: Project, coroutineScope:
      */
     fun refresh() = debouncer.request()
 
+    private fun refreshIfNeeded(condition: () -> Boolean) = coroutineScope.launch {
+        if (readAction { condition() }) {
+            refresh()
+        }
+    }
+
     override fun dispose() = Unit
 
     companion object {
 
         /**
-         * Whether the event concerns a file with one of the [paths] relative to a content root, see [patternsFilePaths].
+         * Whether this path concerns a file with one of the [paths] relative to a content root, see [patternsFilePaths].
          */
-        fun VFileEvent.affectsPatternsFile(paths: Collection<String>) = paths.any { path.endsWith("/$it") }
+        fun String.affectsPatternsFile(paths: Collection<String>) = paths.any { endsWith("/$it") }
     }
 }

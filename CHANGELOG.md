@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- Resolve folding rules in background read actions during VCS and file system refreshes to avoid blocking the UI thread
 - Selecting an empty rule, a rule with no matches in the preview, or the built-in `Ignored files` rule in the settings table no longer causes selection to snap back to the previous rule
 - Fix folding group nodes being treated as content roots
 
