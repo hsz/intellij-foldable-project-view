@@ -2,6 +2,9 @@ package ski.chrzanow.foldableprojectview.projectView
 
 import com.intellij.ide.projectView.ProjectView
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.asContextElement
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
@@ -12,6 +15,7 @@ import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.newvfs.BulkFileListener
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import ski.chrzanow.foldableprojectview.Debouncer
 import ski.chrzanow.foldableprojectview.FoldableProjectViewConstants.REFRESH_DELAY
@@ -29,6 +33,7 @@ import ski.chrzanow.foldableprojectview.settings.patternsFilePaths
  *
  * The VCS fires the file status events in bursts (e.g., during a refresh or a checkout), so the refreshes are coalesced:
  * the Project View is restructured once, [REFRESH_DELAY] after the last event.
+ * Explicit settings changes refresh it without waiting for the event bursts to stop.
  */
 @Service(Service.Level.PROJECT)
 class FoldableProjectViewRefresher(private val project: Project, private val coroutineScope: CoroutineScope) : Disposable {
@@ -36,7 +41,7 @@ class FoldableProjectViewRefresher(private val project: Project, private val cor
     private val resolver by lazy { project.service<FoldableRulesResolver>() }
 
     private val debouncer = Debouncer(coroutineScope, REFRESH_DELAY) {
-        ProjectView.getInstance(project).currentProjectViewPane?.updateFromRoot(true)
+        refreshView()
     }
 
     init {
@@ -74,13 +79,19 @@ class FoldableProjectViewRefresher(private val project: Project, private val cor
     }
 
     /**
-     * Schedules a refresh of the Project View; the requests made within [REFRESH_DELAY] are merged into one.
+     * Schedules an immediate refresh for explicit settings changes, independently of the debounced VCS and VFS events.
      */
-    fun refresh() = debouncer.request()
+    fun refresh() {
+        coroutineScope.launch(Dispatchers.EDT + ModalityState.defaultModalityState().asContextElement()) {
+            refreshView()
+        }
+    }
+
+    private fun refreshView() = ProjectView.getInstance(project).currentProjectViewPane?.updateFromRoot(true)
 
     private fun refreshIfNeeded(condition: () -> Boolean) = coroutineScope.launch {
         if (readAction { condition() }) {
-            refresh()
+            debouncer.request()
         }
     }
 
