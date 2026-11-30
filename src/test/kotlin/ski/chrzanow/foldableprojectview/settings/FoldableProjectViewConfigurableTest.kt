@@ -5,11 +5,11 @@ import com.intellij.ide.projectView.impl.nodes.PsiFileNode
 import com.intellij.ide.util.PropertiesComponent
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.components.service
+import com.intellij.openapi.observable.properties.PropertyGraph
 import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.ComponentValidator
-import com.intellij.openapi.observable.properties.PropertyGraph
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.ColorPanel
@@ -21,6 +21,8 @@ import com.intellij.ui.components.JBTextField
 import com.intellij.ui.components.fields.ExpandableTextField
 import com.intellij.ui.table.TableView
 import com.intellij.ui.tree.TreeVisitor
+import com.intellij.util.ui.ColorIcon
+import com.intellij.util.ui.EmptyIcon
 import com.intellij.util.ui.UIUtil
 import com.intellij.util.ui.tree.TreeUtil
 import ski.chrzanow.foldableprojectview.FoldableProjectViewBundle.message
@@ -28,10 +30,13 @@ import ski.chrzanow.foldableprojectview.FoldableProjectViewConstants
 import ski.chrzanow.foldableprojectview.projectView.FoldableProjectViewNode
 import ski.chrzanow.foldableprojectview.rules.RuleSetRepository
 import ski.chrzanow.foldableprojectview.rules.isolateUserDirectory
+import java.awt.Color
 import javax.swing.JButton
 import javax.swing.JComponent
 import javax.swing.JEditorPane
 import javax.swing.JLabel
+import javax.swing.JList
+import javax.swing.ListCellRenderer
 import javax.swing.JScrollPane
 import javax.swing.JTree
 import javax.swing.Scrollable
@@ -145,6 +150,12 @@ class FoldableProjectViewConfigurableTest : BasePlatformTestCase() {
 
     private fun JComponent.iconChooser(): ComboBox<*> =
         UIUtil.findComponentsOfType(this, ComboBox::class.java).single { it.name == "icon" }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun ComboBox<*>.renderItem(value: Any?): JLabel {
+        val cellRenderer = renderer as ListCellRenderer<Any?>
+        return cellRenderer.getListCellRendererComponent(JList<Any?>(), value, 0, false, false) as JLabel
+    }
 
     /**
      * Runs [block] with the project rules replaced by [rules], restoring the original ones afterward.
@@ -288,6 +299,50 @@ class FoldableProjectViewConfigurableTest : BasePlatformTestCase() {
             assertEquals(FoldableProjectViewConstants.MATCH_PREVIEW_LIMIT + 1, lines.size)
             assertEquals(message("foldableProjectView.settings.matches.more", 3), lines.last())
             lines.dropLast(1).forEach { assertTrue(it, it.matches(Regex("file\\d+\\.md"))) }
+        }
+    }
+
+    fun `test icon chooser renderer clears null rows`() = withRules(Rule("Docs", "*.md")) {
+        withConfigurable(FoldableProjectViewConfigurable(project)) { component ->
+            component.selectRule(0)
+            val comboBox = component.iconChooser()
+            val icon = comboBox.getItemAt(0) as RuleIcon
+
+            val populated = comboBox.renderItem(icon)
+            assertEquals(icon.displayName, populated.text)
+            assertSame(icon.icon, populated.icon)
+
+            val empty = comboBox.renderItem(null)
+            assertEquals("", empty.text)
+            assertNull(empty.icon)
+        }
+    }
+
+    fun `test color chooser renderer keeps palette text and custom swatches`() {
+        withRules(Rule("Docs", "*.md")) {
+            withConfigurable(FoldableProjectViewConfigurable(project)) { component ->
+                component.selectRule(0)
+                val (comboBox) = component.colorChooser("foreground")
+                val namedColor = RuleColors.foregrounds.first()
+
+                val named = comboBox.renderItem(namedColor)
+                assertEquals(namedColor.displayName, named.text)
+                assertTrue(named.icon is ColorIcon)
+
+                val custom = comboBox.renderItem(FoldableRulesEditor.CUSTOM_COLOR)
+                assertEquals(message("foldableProjectView.settings.color.custom"), custom.text)
+                assertTrue(custom.icon is EmptyIcon)
+            }
+        }
+
+        withRules(Rule("Docs", "*.md", foreground = Color.RED)) {
+            withConfigurable(FoldableProjectViewConfigurable(project)) { component ->
+                component.selectRule(0)
+                val (comboBox) = component.colorChooser("foreground")
+
+                val custom = comboBox.renderItem(FoldableRulesEditor.CUSTOM_COLOR)
+                assertTrue(custom.icon is ColorIcon)
+            }
         }
     }
 

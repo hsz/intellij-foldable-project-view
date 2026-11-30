@@ -19,7 +19,6 @@ import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.ColorPanel
 import com.intellij.ui.JBColor
-import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.dsl.builder.Align
 import com.intellij.ui.dsl.builder.Cell
@@ -45,6 +44,9 @@ import ski.chrzanow.foldableprojectview.bindText
 import ski.chrzanow.foldableprojectview.psi.search.GlobPatterns
 import java.awt.Color
 import java.util.concurrent.atomic.AtomicBoolean
+import javax.swing.DefaultListCellRenderer
+import javax.swing.JLabel
+import javax.swing.ListCellRenderer
 import kotlin.reflect.KMutableProperty1
 
 /**
@@ -276,10 +278,17 @@ class FoldableRulesEditor(
             .bindIconChoice(palette, property)
     }
 
-    private fun iconRenderer() = SimpleListCellRenderer.create<RuleIcon?> { label, value, _ ->
-        value?.let {
-            label.icon = it.icon
-            label.text = it.displayName
+    private fun iconRenderer() = listCellRenderer<RuleIcon?> { label, value ->
+        label.icon = value?.icon
+        label.text = value?.displayName.orEmpty()
+    }
+
+    private fun <T> listCellRenderer(render: (JLabel, T?) -> Unit): ListCellRenderer<T> {
+        val defaultRenderer = DefaultListCellRenderer()
+        return ListCellRenderer { list, value, index, isSelected, cellHasFocus ->
+            val label = defaultRenderer.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus) as JLabel
+            render(label, value)
+            label
         }
     }
 
@@ -336,7 +345,7 @@ class FoldableRulesEditor(
             .bindColor(ruleProperty, property)
     }
 
-    private fun colorRenderer(property: KMutableProperty1<Rule, Color?>) = SimpleListCellRenderer.create<Any?> { label, value, _ ->
+    private fun colorRenderer(property: KMutableProperty1<Rule, Color?>) = listCellRenderer<Any?> { label, value ->
         when (value) {
             is RuleColor -> {
                 label.icon = ColorIcon(COLOR_ICON_SIZE, value, true)
