@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-11-30
+
 ### Removed
 
 - Remove donation prompts and links from IDE notifications, plugin settings, the Project View menu, the GitHub repository, and Marketplace release notes as no one even cares.
@@ -153,7 +155,8 @@
 - Live ProjectView preview
 - Initial scaffold created from [IntelliJ Platform Plugin Template](https://github.com/JetBrains/intellij-platform-plugin-template)
 
-[Unreleased]: https://github.com/hsz/intellij-foldable-project-view/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/hsz/intellij-foldable-project-view/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/hsz/intellij-foldable-project-view/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/hsz/intellij-foldable-project-view/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/hsz/intellij-foldable-project-view/compare/v2.1.0...v3.0.0
 [2.1.0]: https://github.com/hsz/intellij-foldable-project-view/compare/v1.1.4...v2.1.0
