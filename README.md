@@ -3,7 +3,6 @@
 ![Build](https://github.com/hsz/intellij-foldable-project-view/workflows/Build/badge.svg)
 [![Version](https://img.shields.io/jetbrains/plugin/v/17288.svg)](https://plugins.jetbrains.com/plugin/17288)
 [![Downloads](https://img.shields.io/jetbrains/plugin/d/17288.svg)](https://plugins.jetbrains.com/plugin/17288)
-[![Sponsor](https://img.shields.io/github/sponsors/hsz?style=flat&logo=githubsponsors&label=Sponsor)](https://github.com/sponsors/hsz)
 
 <!-- Plugin description -->
 Foldable Project View declutters the Project View of the IntelliJ-based IDEs: files and directories matching your
@@ -28,9 +27,6 @@ Available features:
 Works in all IntelliJ-based IDEs (IntelliJ IDEA, PyCharm, WebStorm, Rider, GoLand, …) on IntelliJ Platform 2025.3+.
 See the [documentation](https://github.com/hsz/intellij-foldable-project-view#usage) for the details.
 
-> **Free and sponsor-supported.** If the plugin saves you time, consider sponsoring it via
-> **[GitHub Sponsors](https://github.com/sponsors/hsz)**, **[Ko-fi](https://ko-fi.com/hszanowski)**, or **[PayPal](https://paypal.me/hsz)**.
-> You can also find my other projects on [GitHub](https://github.com/hsz).
 <!-- Plugin description end -->
 
 ## Demo

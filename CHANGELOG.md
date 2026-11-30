@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- Remove donation prompts and links from IDE notifications, plugin settings, the Project View menu, the GitHub repository, and Marketplace release notes as no one even cares.
+
 ### Fixed
 
 - Replace the icon and color chooser renderers' scheduled-for-removal API with the supported list cell renderer DSL

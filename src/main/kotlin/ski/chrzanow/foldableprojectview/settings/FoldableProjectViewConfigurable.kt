@@ -29,9 +29,6 @@ import com.intellij.util.ui.components.BorderLayoutPanel
 import com.intellij.util.ui.tree.TreeUtil
 import ski.chrzanow.foldableprojectview.FoldableProjectViewBundle.message
 import ski.chrzanow.foldableprojectview.FoldableProjectViewConstants.HELP_TOPIC
-import ski.chrzanow.foldableprojectview.FoldableProjectViewConstants.SPONSOR_GITHUB_URL
-import ski.chrzanow.foldableprojectview.FoldableProjectViewConstants.SPONSOR_KOFI_URL
-import ski.chrzanow.foldableprojectview.FoldableProjectViewConstants.SPONSOR_PAYPAL_URL
 import ski.chrzanow.foldableprojectview.bindSelected
 import ski.chrzanow.foldableprojectview.createPredicate
 import ski.chrzanow.foldableprojectview.projectView.FoldableProjectViewNode
@@ -218,20 +215,6 @@ class FoldableProjectViewConfigurable(private val project: Project) : BoundSearc
                 comment(message("foldableProjectView.settings.defaults.description"), MAX_LINE_LENGTH_WORD_WRAP)
             }
         }
-        // The sponsorship links go first, where they are seen while the plugin is actually being configured: the text on its
-        // own line and the links below it, so they are fully visible next to the preview, with GitHub Sponsors as the
-        // primary channel, instead of a group buried at the bottom of the page.
-        row {
-            label(message("foldableProjectView.settings.support"))
-        }
-        row {
-            browserLink(message("foldableProjectView.settings.support.github"), SPONSOR_GITHUB_URL)
-            browserLink(message("foldableProjectView.settings.support.kofi"), SPONSOR_KOFI_URL)
-            browserLink(message("foldableProjectView.settings.support.paypal"), SPONSOR_PAYPAL_URL)
-        }
-        separator()
-            .topGap(TopGap.SMALL)
-            .bottomGap(BottomGap.SMALL)
         if (!project.isDefault) {
             // A UI preference rather than a setting, see [previewVisibleProperty].
             row {
