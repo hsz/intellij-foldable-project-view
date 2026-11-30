@@ -18,8 +18,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.guessModuleDir
 import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.vcs.FileStatus
-import com.intellij.openapi.vcs.changes.ChangeListManager
-import com.intellij.openapi.vcs.changes.VcsIgnoreManager
+import com.intellij.openapi.vcs.FileStatusManager
 import ski.chrzanow.foldableprojectview.Debouncer
 import ski.chrzanow.foldableprojectview.FoldableProjectViewConstants.REFRESH_DELAY
 import ski.chrzanow.foldableprojectview.psi.search.FoldableProjectSearchScope
@@ -186,7 +185,6 @@ class FoldableTreeStructureProvider(private val project: Project) : TreeStructur
             return true
         }
         val file = virtualFile ?: return false
-        return ChangeListManager.getInstance(project).isIgnoredFile(file) ||
-            VcsIgnoreManager.getInstance(project).isPotentiallyIgnoredFile(file)
+        return FileStatusManager.getInstance(project).getStatus(file) == FileStatus.IGNORED
     }
 }

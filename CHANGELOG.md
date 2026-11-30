@@ -10,7 +10,8 @@
 
 ### Fixed
 
-- Replace the icon and color chooser renderers' scheduled-for-removal API with the supported list cell renderer DSL
+- Use the IDE's file status for the `Ignored files` rule to avoid missing-class errors when grouping or hiding VCS-ignored files and directories
+- Use a stable list cell renderer for the rule editor's icon and color choosers
 - Refresh the Project View immediately when folding is toggled, without letting ongoing VCS or file system notifications postpone the update
 - Resolve folding rules in background read actions during VCS and file system refreshes to avoid blocking the UI thread
 

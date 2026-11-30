@@ -9,10 +9,12 @@ import com.intellij.ide.util.treeView.AbstractTreeNode
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vcs.FileStatus
+import com.intellij.openapi.vcs.FileStatusManager
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.registerOrReplaceServiceInstance
 import ski.chrzanow.foldableprojectview.FoldableProjectViewConstants.RULE_SET_FILE
 import ski.chrzanow.foldableprojectview.FoldableProjectViewConstants.USER_RULES_FILE
 import ski.chrzanow.foldableprojectview.rules.isolateUserDirectory
@@ -27,6 +29,16 @@ import java.nio.file.Path
 import kotlin.io.path.writeText
 
 class FoldableTreeStructureProviderTest : BasePlatformTestCase() {
+
+    private class TestFileStatusManager(private val ignoredFiles: Set<VirtualFile>) : FileStatusManager() {
+        override fun getStatus(file: VirtualFile) = if (file in ignoredFiles) FileStatus.IGNORED else FileStatus.NOT_CHANGED
+
+        override fun fileStatusesChanged() = Unit
+
+        override fun fileStatusChanged(file: VirtualFile?) = Unit
+
+        override fun getRecursiveStatus(file: VirtualFile) = getStatus(file)
+    }
 
     private lateinit var settings: FoldableProjectSettings
     private lateinit var provider: FoldableTreeStructureProvider
@@ -392,6 +404,30 @@ class FoldableTreeStructureProviderTest : BasePlatformTestCase() {
         assertEquals(RuleType.IGNORED_FILES, group.value.type)
         assertEquals(listOf("build.gradle.kts"), group.children.names())
         assertEquals(listOf("CHANGELOG.md", "Ignored files", "README.md", "docs", "src"), result.names())
+    }
+
+    fun `test ignored file status manager marks node ignored when node status does not`() {
+        val ignoredFile = myFixture.tempDirFixture.getFile("build.gradle.kts")!!
+        project.registerOrReplaceServiceInstance(
+            FileStatusManager::class.java,
+            TestFileStatusManager(setOf(ignoredFile)),
+            testRootDisposable,
+        )
+        settings.rules.add(Rule.ignoredFiles())
+
+        val children = rootNode.children.map { node ->
+            if (node is PsiFileNode && node.virtualFile == ignoredFile) {
+                object : PsiFileNode(project, node.value, ViewSettings.DEFAULT) {
+                    override fun getFileStatus() = FileStatus.NOT_CHANGED
+                }
+            } else {
+                node
+            }
+        }
+
+        val group = modify(children = children).groups().single()
+
+        assertEquals(listOf("build.gradle.kts"), group.children.names())
     }
 
     fun `test ignored files are not folded without the ignored files rule`() {
