@@ -19,7 +19,6 @@ import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.ColorPanel
 import com.intellij.ui.JBColor
-import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.dsl.builder.Align
 import com.intellij.ui.dsl.builder.Cell
@@ -27,6 +26,7 @@ import com.intellij.ui.dsl.builder.MAX_LINE_LENGTH_WORD_WRAP
 import com.intellij.ui.dsl.builder.Panel
 import com.intellij.ui.dsl.builder.Row
 import com.intellij.ui.dsl.builder.selected
+import com.intellij.ui.dsl.listCellRenderer.listCellRenderer
 import com.intellij.ui.layout.ComponentPredicate
 import com.intellij.ui.layout.and
 import com.intellij.ui.layout.not
@@ -276,10 +276,10 @@ class FoldableRulesEditor(
             .bindIconChoice(palette, property)
     }
 
-    private fun iconRenderer() = SimpleListCellRenderer.create<RuleIcon> { label, value, _ ->
-        if (value != null) {
-            label.text = value.displayName
-            label.icon = value.icon
+    private fun iconRenderer() = listCellRenderer<RuleIcon?> {
+        value?.let {
+            icon(it.icon)
+            text(it.displayName)
         }
     }
 
@@ -336,19 +336,20 @@ class FoldableRulesEditor(
             .bindColor(ruleProperty, property)
     }
 
-    private fun colorRenderer(property: KMutableProperty1<Rule, Color?>) = SimpleListCellRenderer.create<Any?> { label, value, _ ->
-        when (value) {
+    private fun colorRenderer(property: KMutableProperty1<Rule, Color?>) = listCellRenderer<Any?> {
+        when (val color = value) {
             is RuleColor -> {
-                label.text = value.displayName
-                label.icon = ColorIcon(COLOR_ICON_SIZE, value, true)
+                icon(ColorIcon(COLOR_ICON_SIZE, color, true))
+                text(color.displayName)
             }
 
             else -> {
-                label.text = message("foldableProjectView.settings.color.custom")
-                label.icon = ruleProperty.get()?.let(property::get)
+                val colorIcon = ruleProperty.get()?.let(property::get)
                     ?.takeIf { it.isCustom }
                     ?.let { ColorIcon(COLOR_ICON_SIZE, it, true) }
                     ?: EmptyIcon.create(COLOR_ICON_SIZE)
+                icon(colorIcon)
+                text(message("foldableProjectView.settings.color.custom"))
             }
         }
     }

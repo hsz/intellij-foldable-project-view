@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- Replace the icon and color chooser renderers' scheduled-for-removal API with the supported list cell renderer DSL
 - Refresh the Project View immediately when folding is toggled, without letting ongoing VCS or file system notifications postpone the update
 - Resolve folding rules in background read actions during VCS and file system refreshes to avoid blocking the UI thread
 
